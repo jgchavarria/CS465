@@ -19,7 +19,7 @@
 						{{/each}}
 					</li>
 					{{else}}
-					<li class="no-trips"><p>No trips are available right now. Please check back soon.</p></li>
+					<li class="no-trips"><p>{{#if message}}{{message}}{{else}}No trips are available right now. Please check back soon.{{/if}}</p></li>
 					{{/each}}
 				</ul>
 			</div>

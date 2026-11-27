@@ -10,8 +10,9 @@ var indexRouter = require('./app_server/routes/index');
 var usersRouter = require('./app_server/routes/users');
 var travelRouter = require('./app_server/routes/travel');
 
-// Database access (Mongoose connection + models)
-require('./app_server/models/db');
+// Database access (Mongoose connection + models) now lives in the API layer
+require('./app_api/models/db');
+var apiRouter = require('./app_api/routes/index');
 
 var app = express();
 
@@ -57,6 +58,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/', indexRouter);
 app.use('/users', usersRouter);
 app.use('/travel', travelRouter);
+app.use('/api', apiRouter);   // REST API (Express routing is case-insensitive, so /API works too)
 
 // catch 404 and forward to error handler
 app.use(function(req, res, next) {
@@ -65,6 +67,11 @@ app.use(function(req, res, next) {
 
 // error handler
 app.use(function(err, req, res, next) {
+  // API callers get JSON with the status code, not an HTML error page
+  if (req.originalUrl.toLowerCase().startsWith('/api')) {
+    return res.status(err.status || 500).json({ message: err.message });
+  }
+
   // set locals, only providing error in development
   res.locals.message = err.message;
   res.locals.error = req.app.get('env') === 'development' ? err : {};

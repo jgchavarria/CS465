@@ -9,16 +9,24 @@ Customer-facing Express + Handlebars (HBS) site, MVC style.
 - `app_server/views/layout.hbs` + `partials/` – shared header/footer, registered synchronously at startup
 
 ## Module Four (MongoDB + Mongoose)
-- `app_server/models/db.js` – database access module: Mongoose connection (`MONGODB_URI`, default `mongodb://127.0.0.1:27017/travlr`), connection events, clean shutdown; loaded from `app.js`
-- `app_server/models/travlr.js` – Trip schema with validation (required fields, code format, price >= 0, at least one description paragraph); collection `trips`
+- `app_api/models/db.js` (moved here in Module Five) – database access module: Mongoose connection (`MONGODB_URI`, default `mongodb://127.0.0.1:27017/travlr`), connection events, clean shutdown; loaded from `app.js`
+- `app_api/models/travlr.js` (moved here in Module Five) – Trip schema with validation (required fields, code format, price >= 0, at least one description paragraph); collection `trips`
 - `app_server/data/trips.json` – 6 sample trips
 - `npm run seed` – validates and loads trips.json into MongoDB (stores `start` as a real Date)
 - `npm run trips` – retrieves the trips from MongoDB as JSON (`node scripts/show-trips.js CODE` for one trip)
 - Verify with MongoDB Compass / `mongosh`: database `travlr`, collection `trips` should show 6 documents
 
+## Module Five (REST API – `app_api`)
+Database access now lives in its own top-level app, `app_api`, mounted at `/api` (Express routes are case-insensitive, so `/API` works too). The website is just another client of the API (separation of concerns).
+- `app_api/routes/index.js` – `GET /api/trips` (all trips) and `GET /api/trips/:tripCode` (one trip, e.g. `/api/trips/GALR210215`)
+- `app_api/controllers/trips.js` – Mongoose `find()` queries; JSON responses with status codes:
+  - `200` trips found · `400` badly formed trip code · `404` no trips / unknown code / unknown API route · `500` database error
+- `app_server/controllers/travel.js` – the travel page now `fetch`es `/api/trips` and renders the result (shows the API's message if no trips come back)
+- `postman/travlr-api.postman_collection.json` – import into Postman and run (needs MongoDB running, `npm run seed`, `npm start`)
+
 ## Run
 ```
 npm install
 npm start        # http://localhost:3000
-npm test         # route + JSON-rendering smoke tests
+npm test         # page, schema and API tests (no database needed)
 ```

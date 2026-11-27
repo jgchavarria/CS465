@@ -1,4 +1,5 @@
-// Smoke tests: every route renders, and /travel is built from trips.json.
+// Smoke tests: every route renders, /travel is built from the REST API, and the
+// API returns the right JSON + HTTP status codes.
 // Run with: npm test   (uses Node's built-in test runner, no extra packages)
 process.env.NODE_ENV = 'test'; // keep db.js from connecting during route tests
 const test = require('node:test');
@@ -7,6 +8,22 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const app = require('../app');
+
+// --- Stand-in for MongoDB: the tests swap Trip.find() for an in-memory version
+// so they run without a database. The real controllers still call find().
+const Trip = require('mongoose').model('trips');
+const realFind = Trip.find;
+let dbMode = 'data'; // 'data' | 'empty' | 'error'
+const query = (filter) => {
+  const run = async () => {
+    if (dbMode === 'error') throw new Error('simulated database failure');
+    if (dbMode === 'empty') return [];
+    const rows = trips.filter((t) => !filter || !filter.code || t.code === filter.code);
+    return JSON.parse(JSON.stringify(rows));
+  };
+  const q = { sort: () => q, lean: () => q, exec: run, then: (a, b) => run().then(a, b) };
+  return q;
+};
 
 const trips = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'app_server', 'data', 'trips.json'), 'utf8')
@@ -18,15 +35,17 @@ test.before(async () => {
   server = http.createServer(app);
   await new Promise((r) => server.listen(0, r));
   base = `http://127.0.0.1:${server.address().port}`;
+  Trip.find = query;
 });
-test.after(() => server.close());
+test.beforeEach(() => { dbMode = 'data'; });
+test.after(() => { Trip.find = realFind; server.close(); });
 
 const get = (p) =>
   new Promise((resolve, reject) => {
     http.get(base + p, (res) => {
       let body = '';
       res.on('data', (c) => (body += c));
-      res.on('end', () => resolve({ status: res.statusCode, body }));
+      res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'] || '', body }));
     }).on('error', reject);
   });
 
@@ -71,7 +90,6 @@ test('unknown route returns 404', async () => {
 });
 
 // --- Module Four: Trip schema validation (no database required) ---
-const Trip = require('mongoose').model('trips');
 
 test('every trip in trips.json passes Trip schema validation', async () => {
   for (const t of trips) await new Trip(t).validate();
@@ -82,4 +100,77 @@ test('Trip schema rejects missing/invalid fields', async () => {
   for (const f of ['code', 'name', 'length', 'start', 'resort', 'perPerson', 'image', 'description']) {
     assert.ok(err.errors[f], `expected validation error for ${f}`);
   }
+});
+
+// --- Module Five: REST API (app_api) ---
+test('GET /api/trips returns 200 and every trip as JSON', async () => {
+  const { status, type, body } = await get('/api/trips');
+  assert.strictEqual(status, 200);
+  assert.match(type, /application\/json/);
+  const data = JSON.parse(body);
+  assert.ok(Array.isArray(data));
+  assert.deepStrictEqual(data.map((t) => t.code).sort(), trips.map((t) => t.code).sort());
+});
+
+test('GET /api/trips/:tripCode returns 200 and just that trip', async () => {
+  const { status, body } = await get('/api/trips/GALR210215');
+  assert.strictEqual(status, 200);
+  const data = JSON.parse(body);
+  assert.strictEqual(data.length, 1);
+  assert.strictEqual(data[0].code, 'GALR210215');
+  assert.strictEqual(data[0].name, 'Gale Reef');
+});
+
+test('trip code lookup is case-insensitive', async () => {
+  const { status, body } = await get('/api/trips/galr210215');
+  assert.strictEqual(status, 200);
+  assert.strictEqual(JSON.parse(body)[0].code, 'GALR210215');
+});
+
+test('/API (upper case) reaches the same endpoint', async () => {
+  const { status } = await get('/API/trips');
+  assert.strictEqual(status, 200);
+});
+
+test('unknown trip code returns 404 with a JSON message', async () => {
+  const { status, type, body } = await get('/api/trips/ZZZZ999999');
+  assert.strictEqual(status, 404);
+  assert.match(type, /application\/json/);
+  assert.match(JSON.parse(body).message, /not found/);
+});
+
+test('badly formed trip code returns 400', async () => {
+  const { status, body } = await get('/api/trips/not-a-code');
+  assert.strictEqual(status, 400);
+  assert.match(JSON.parse(body).message, /Invalid trip code/);
+});
+
+test('empty trips collection returns 404', async () => {
+  dbMode = 'empty';
+  const { status, body } = await get('/api/trips');
+  assert.strictEqual(status, 404);
+  assert.strictEqual(JSON.parse(body).message, 'No trips found');
+});
+
+test('database failure returns 500 with a JSON message', async () => {
+  dbMode = 'error';
+  for (const p of ['/api/trips', '/api/trips/GALR210215']) {
+    const { status, body } = await get(p);
+    assert.strictEqual(status, 500, p);
+    assert.match(JSON.parse(body).error, /simulated database failure/);
+  }
+});
+
+test('unknown /api route returns a JSON 404, not the HTML error page', async () => {
+  const { status, type } = await get('/api/nope');
+  assert.strictEqual(status, 404);
+  assert.match(type, /application\/json/);
+});
+
+test('/travel shows the API error message when no trips come back', async () => {
+  dbMode = 'empty';
+  const { status, body } = await get('/travel');
+  assert.strictEqual(status, 200);
+  assert.match(body, /No trips found/);
+  assert.strictEqual((body.match(/<li class="trip"/g) || []).length, 0);
 });
