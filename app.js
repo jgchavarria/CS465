@@ -55,6 +55,17 @@ app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
+// CORS: let the Angular admin SPA (ng serve, port 4200) call the API.
+// Set ADMIN_ORIGIN if the SPA is served from somewhere else.
+const adminOrigin = process.env.ADMIN_ORIGIN || 'http://localhost:4200';
+app.use('/api', (req, res, next) => {
+  res.header('Access-Control-Allow-Origin', adminOrigin);
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
 app.use('/', indexRouter);
 app.use('/users', usersRouter);
 app.use('/travel', travelRouter);

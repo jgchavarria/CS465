@@ -24,9 +24,24 @@ Database access now lives in its own top-level app, `app_api`, mounted at `/api`
 - `app_server/controllers/travel.js` – the travel page now `fetch`es `/api/trips` and renders the result (shows the API's message if no trips come back)
 - `postman/travlr-api.postman_collection.json` – import into Postman and run (needs MongoDB running, `npm run seed`, `npm start`)
 
+## Module Six (Angular admin SPA – `app_admin`)
+- `app_api` now has full CRUD: `GET /api/trips`, `GET /api/trips/:tripCode`, `POST /api/trips` (201), `PUT /api/trips/:tripCode` (200), `DELETE /api/trips/:tripCode` (204); `400` invalid data, `404` unknown trip, `409` duplicate code
+- CORS on `/api` allows the SPA at `http://localhost:4200` (override with `ADMIN_ORIGIN`)
+- `app_admin/src/app/` – `trip-listing`, `trip-card`, `add-trip`, `edit-trip`, shared `trip-form`, `services/trip-data.service.ts`, `models/trip.ts`; API address is set in `config.ts`
+- Trip images are file names from `public/images`
+- No authentication yet, so anyone who can reach the API can change data
+
 ## Run
+Terminal 1 (MongoDB running):
 ```
 npm install
+npm run seed     # first time only; replaces all trips
 npm start        # http://localhost:3000
 npm test         # page, schema and API tests (no database needed)
+```
+Terminal 2:
+```
+cd app_admin
+npm install
+npm start        # http://localhost:4200
 ```

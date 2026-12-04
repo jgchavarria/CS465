@@ -1,58 +1,356 @@
 {
   "info": {
-    "name": "Travlr API - Module Five",
-    "description": "Tests for the Travlr REST API. Start MongoDB, run `npm run seed`, then `npm start`, and run this collection (Runner) against http://localhost:3000.",
+    "name": "Travlr API - Module Six",
+    "description": "Tests for the Travlr REST API. Start MongoDB, run `npm run seed`, then `npm start`, and run this collection in order (Runner) against http://localhost:3000.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3000/api" },
-    { "key": "tripCode", "value": "GALR210215" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api"
+    },
+    {
+      "key": "tripCode",
+      "value": "GALR210215"
+    },
+    {
+      "key": "newCode",
+      "value": "PMAN270101"
+    }
   ],
   "item": [
     {
       "name": "GET all trips",
-      "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/trips" },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-        "pm.test('Response is JSON', () => pm.response.to.be.json);",
-        "const trips = pm.response.json();",
-        "pm.test('Returns the collection of trips', () => { pm.expect(trips).to.be.an('array'); pm.expect(trips.length).to.be.above(0); });",
-        "pm.test('Each trip has the schema fields', () => trips.forEach(t => pm.expect(t).to.include.keys('code','name','length','start','resort','perPerson','image','description')));"
-      ] } }]
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/trips"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Response is JSON', () => pm.response.to.be.json);",
+              "const trips = pm.response.json();",
+              "pm.test('Returns the collection of trips', () => { pm.expect(trips).to.be.an('array'); pm.expect(trips.length).to.be.above(0); });",
+              "pm.test('Each trip has the schema fields', () => trips.forEach(t => pm.expect(t).to.include.keys('code','name','length','start','resort','perPerson','image','description')));"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "GET one trip by code",
-      "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/trips/{{tripCode}}" },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-        "const data = pm.response.json();",
-        "pm.test('find() returned exactly one trip', () => pm.expect(data).to.have.lengthOf(1));",
-        "pm.test('It is the requested trip', () => pm.expect(data[0].code).to.eql(pm.collectionVariables.get('tripCode')));"
-      ] } }]
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/trips/{{tripCode}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const found = pm.response.json();",
+              "pm.test('find() returned exactly one trip', () => pm.expect(found).to.have.lengthOf(1));",
+              "pm.test('It is the requested trip', () => pm.expect(found[0].code).to.eql(pm.collectionVariables.get('tripCode')));"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "GET unknown trip code (404)",
-      "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/trips/ZZZZ999999" },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "pm.test('Status is 404', () => pm.response.to.have.status(404));",
-        "pm.test('JSON error message', () => pm.expect(pm.response.json().message).to.include('not found'));"
-      ] } }]
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/trips/ZZZZ999999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+              "pm.test('JSON error message', () => pm.expect(pm.response.json().message).to.include('not found'));"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "GET badly formed trip code (400)",
-      "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/trips/not-a-code" },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "pm.test('Status is 400', () => pm.response.to.have.status(400));",
-        "pm.test('JSON error message', () => pm.expect(pm.response.json().message).to.include('Invalid trip code'));"
-      ] } }]
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/trips/not-a-code"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('JSON error message', () => pm.expect(pm.response.json().message).to.include('Invalid trip code'));"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "GET unknown API route (404)",
-      "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/nope" },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "pm.test('Status is 404', () => pm.response.to.have.status(404));",
-        "pm.test('Response is JSON', () => pm.response.to.be.json);"
-      ] } }]
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/nope"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+              "pm.test('Response is JSON', () => pm.response.to.be.json);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST add a trip (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/trips",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{newCode}}\",\n  \"name\": \"Postman Reef\",\n  \"length\": \"3 nights / 4 days\",\n  \"start\": \"2027-07-01\",\n  \"resort\": \"Postman Cove, 3 stars\",\n  \"perPerson\": 499,\n  \"image\": \"reef1.jpg\",\n  \"description\": [\n    \"Created by the Postman collection.\"\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('Returns the new trip', () => pm.expect(pm.response.json().code).to.eql(pm.collectionVariables.get('newCode')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST duplicate code (409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/trips",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{newCode}}\",\n  \"name\": \"Postman Reef\",\n  \"length\": \"3 nights / 4 days\",\n  \"start\": \"2027-07-01\",\n  \"resort\": \"Postman Cove, 3 stars\",\n  \"perPerson\": 499,\n  \"image\": \"reef1.jpg\",\n  \"description\": [\n    \"Created by the Postman collection.\"\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST missing fields (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/trips",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Incomplete\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT update the trip (200)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/trips/{{newCode}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{newCode}}\",\n  \"name\": \"Postman Reef Updated\",\n  \"length\": \"3 nights / 4 days\",\n  \"start\": \"2027-07-01\",\n  \"resort\": \"Postman Cove, 3 stars\",\n  \"perPerson\": 499,\n  \"image\": \"reef1.jpg\",\n  \"description\": [\n    \"Created by the Postman collection.\"\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Name was updated', () => pm.expect(pm.response.json().name).to.eql('Postman Reef Updated'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET the updated trip (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/trips/{{newCode}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Update persisted', () => pm.expect(pm.response.json()[0].name).to.eql('Postman Reef Updated'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE the trip (204)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/trips/{{newCode}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE again (404)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/trips/{{newCode}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,20 @@
+<div class="card h-100 shadow-sm">
+  <img class="card-img-top trip-image" [src]="imageBase + '/' + trip().image" [alt]="trip().name">
+  <div class="card-body">
+    <h2 class="card-title h5">{{ trip().name }}</h2>
+    <p class="card-subtitle text-body-secondary small mb-2">{{ trip().code }}</p>
+    <p class="mb-1"><strong>Resort:</strong> {{ trip().resort }}</p>
+    <p class="mb-1"><strong>Length:</strong> {{ trip().length }}</p>
+    <p class="mb-1"><strong>Departs:</strong> {{ trip().start | date: 'longDate' : 'UTC' }}</p>
+    <p class="mb-2"><strong>Per person:</strong> {{ trip().perPerson | currency: 'USD' }}</p>
+    @for (paragraph of trip().description; track $index) {
+      <p class="card-text small">{{ paragraph }}</p>
+    }
+  </div>
+  <div class="card-footer d-flex gap-2">
+    <a class="btn btn-primary btn-sm" [routerLink]="['/edit-trip', trip().code]">Edit Trip</a>
+    <button type="button" class="btn btn-outline-danger btn-sm" (click)="deleteTrip.emit(trip())">
+      Delete
+    </button>
+  </div>
+</div>

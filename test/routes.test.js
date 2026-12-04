@@ -174,3 +174,54 @@ test('/travel shows the API error message when no trips come back', async () => 
   assert.match(body, /No trips found/);
   assert.strictEqual((body.match(/<li class="trip"/g) || []).length, 0);
 });
+
+// --- Module Six: write endpoints (Mongoose methods swapped out, no database) ---
+const send = async (method, p, body) => {
+  const res = await fetch(base + p, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const text = await res.text();
+  return { status: res.status, headers: res.headers, body: text ? JSON.parse(text) : null };
+};
+const chain = (value) => ({ lean: () => ({ exec: async () => value }) });
+
+test('POST /api/trips returns 201 with the new trip', async (t) => {
+  t.mock.method(Trip, 'create', async (data) => data);
+  const res = await send('POST', '/api/trips', { ...trips[0], extra: 'ignored' });
+  assert.strictEqual(res.status, 201);
+  assert.strictEqual(res.body.code, trips[0].code);
+  assert.strictEqual(res.body.extra, undefined);
+});
+
+test('POST maps validation errors to 400 and duplicate codes to 409', async (t) => {
+  const create = t.mock.method(Trip, 'create', async (data) => new Trip(data).validate());
+  assert.strictEqual((await send('POST', '/api/trips', { code: 'bad' })).status, 400);
+  create.mock.mockImplementation(async () => { throw Object.assign(new Error('dup'), { code: 11000 }); });
+  assert.strictEqual((await send('POST', '/api/trips', trips[0])).status, 409);
+});
+
+test('PUT returns 200 for a known trip and 404 for an unknown one', async (t) => {
+  const update = t.mock.method(Trip, 'findOneAndUpdate', (filter, change) => chain({ ...filter, ...change.$set }));
+  const ok = await send('PUT', '/api/trips/GALR210215', { name: 'Renamed' });
+  assert.strictEqual(ok.status, 200);
+  assert.strictEqual(ok.body.name, 'Renamed');
+  update.mock.mockImplementation(() => chain(null));
+  assert.strictEqual((await send('PUT', '/api/trips/ZZZZ999999', { name: 'x' })).status, 404);
+});
+
+test('DELETE returns 204, 404 for unknown, 400 for a bad code', async (t) => {
+  const del = t.mock.method(Trip, 'findOneAndDelete', () => chain(trips[0]));
+  assert.strictEqual((await send('DELETE', '/api/trips/GALR210215')).status, 204);
+  del.mock.mockImplementation(() => chain(null));
+  assert.strictEqual((await send('DELETE', '/api/trips/ZZZZ999999')).status, 404);
+  assert.strictEqual((await send('DELETE', '/api/trips/nope')).status, 400);
+});
+
+test('CORS preflight allows the Angular dev server', async () => {
+  const res = await send('OPTIONS', '/api/trips/GALR210215');
+  assert.strictEqual(res.status, 204);
+  assert.strictEqual(res.headers.get('access-control-allow-origin'), 'http://localhost:4200');
+  assert.match(res.headers.get('access-control-allow-methods'), /PUT, DELETE/);
+});

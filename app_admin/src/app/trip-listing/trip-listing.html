@@ -1,0 +1,24 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Trips</h1>
+  <a class="btn btn-success" routerLink="/add-trip">Add Trip</a>
+</div>
+
+@if (error()) {
+  <div class="alert alert-danger" role="alert">{{ error() }}</div>
+}
+
+@if (loading()) {
+  <p>Loading trips…</p>
+} @else {
+  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+    @for (trip of trips(); track trip.code) {
+      <div class="col">
+        <app-trip-card [trip]="trip" (deleteTrip)="onDelete($event)" />
+      </div>
+    } @empty {
+      @if (!error()) {
+        <p class="col">No trips yet. Use "Add Trip" to create one.</p>
+      }
+    }
+  </div>
+}
