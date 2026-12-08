@@ -3,6 +3,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { Trip } from '../models/trip';
+import { AuthenticationService } from '../services/authentication.service';
 import { errorMessage } from '../services/error-message';
 import { TripDataService } from '../services/trip-data.service';
 import { TripCard } from '../trip-card/trip-card';
@@ -13,6 +14,7 @@ import { TripCard } from '../trip-card/trip-card';
   templateUrl: './trip-listing.html',
 })
 export class TripListing implements OnInit {
+  protected readonly auth = inject(AuthenticationService);
   private readonly tripData = inject(TripDataService);
 
   protected readonly trips = signal<Trip[]>([]);

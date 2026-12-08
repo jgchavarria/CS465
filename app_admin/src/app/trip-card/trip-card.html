@@ -11,10 +11,12 @@
       <p class="card-text small">{{ paragraph }}</p>
     }
   </div>
-  <div class="card-footer d-flex gap-2">
-    <a class="btn btn-primary btn-sm" [routerLink]="['/edit-trip', trip().code]">Edit Trip</a>
-    <button type="button" class="btn btn-outline-danger btn-sm" (click)="deleteTrip.emit(trip())">
-      Delete
-    </button>
-  </div>
+  @if (auth.isLoggedIn()) {
+    <div class="card-footer d-flex gap-2">
+      <a class="btn btn-primary btn-sm" [routerLink]="['/edit-trip', trip().code]">Edit Trip</a>
+      <button type="button" class="btn btn-outline-danger btn-sm" (click)="deleteTrip.emit(trip())">
+        Delete
+      </button>
+    </div>
+  }
 </div>

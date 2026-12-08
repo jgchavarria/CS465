@@ -30,5 +30,6 @@ if (process.env.NODE_ENV !== 'test' && !process.env.DB_MANUAL_CONNECT) {
 
 // Register the schema(s)
 require('./travlr');
+require('./user');
 
 module.exports = { mongoose, connect, dbURI };

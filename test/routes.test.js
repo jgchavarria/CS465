@@ -1,12 +1,14 @@
 // Smoke tests: every route renders, /travel is built from the REST API, and the
 // API returns the right JSON + HTTP status codes.
 // Run with: npm test   (uses Node's built-in test runner, no extra packages)
-process.env.NODE_ENV = 'test'; // keep db.js from connecting during route tests
+process.env.NODE_ENV = 'test';
+process.env.JWT_SECRET = 'test-only-secret'; // keep db.js from connecting during route tests
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const jwt = require('jsonwebtoken');
 const app = require('../app');
 
 // --- Stand-in for MongoDB: the tests swap Trip.find() for an in-memory version
@@ -179,7 +181,10 @@ test('/travel shows the API error message when no trips come back', async () => 
 const send = async (method, p, body) => {
   const res = await fetch(base + p, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : {},
+    headers: {
+      Authorization: `Bearer ${jwt.sign({ email: 'admin@travlr.test' }, process.env.JWT_SECRET)}`,
+      ...(body && { 'Content-Type': 'application/json' })
+    },
     body: body ? JSON.stringify(body) : undefined
   });
   const text = await res.text();

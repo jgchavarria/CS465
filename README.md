@@ -29,7 +29,13 @@ Database access now lives in its own top-level app, `app_api`, mounted at `/api`
 - CORS on `/api` allows the SPA at `http://localhost:4200` (override with `ADMIN_ORIGIN`)
 - `app_admin/src/app/` – `trip-listing`, `trip-card`, `add-trip`, `edit-trip`, shared `trip-form`, `services/trip-data.service.ts`, `models/trip.ts`; API address is set in `config.ts`
 - Trip images are file names from `public/images`
-- No authentication yet, so anyone who can reach the API can change data
+
+## Module Seven (authentication)
+- `POST /api/register` and `POST /api/login` return a JWT (1 hour). `POST`, `PUT` and `DELETE` on trips need `Authorization: Bearer <token>`, otherwise `401`. `GET` stays public
+- Users: `app_api/models/user.js` (salted PBKDF2 hash); Passport local strategy and token check in `app_api/config/`
+- Admin SPA: login form, `AuthenticationService`, HTTP interceptor, route guard; Add/Edit/Delete show only when logged in
+- Setup: copy `.env.example` to `.env` and set `JWT_SECRET`
+- Registration is open so the first admin can be created; set `ALLOW_REGISTRATION=false` afterwards
 
 ## Run
 Terminal 1 (MongoDB running):
@@ -37,7 +43,7 @@ Terminal 1 (MongoDB running):
 npm install
 npm run seed     # first time only; replaces all trips
 npm start        # http://localhost:3000
-npm test         # page, schema and API tests (no database needed)
+npm test         # page, schema, API and auth tests (no database needed)
 ```
 Terminal 2:
 ```

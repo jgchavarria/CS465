@@ -1,9 +1,15 @@
+require('dotenv').config(); // loads JWT_SECRET from .env
+if (!process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET is not set. Copy .env.example to .env and set a long random value.');
+}
+
 var createError = require('http-errors');
 var express = require('express');
 var fs = require('fs');
 var path = require('path');
 var cookieParser = require('cookie-parser');
 var logger = require('morgan');
+var passport = require('passport');
 var hbs = require('hbs');
 
 var indexRouter = require('./app_server/routes/index');
@@ -12,6 +18,7 @@ var travelRouter = require('./app_server/routes/travel');
 
 // Database access (Mongoose connection + models) now lives in the API layer
 require('./app_api/models/db');
+require('./app_api/config/passport');
 var apiRouter = require('./app_api/routes/index');
 
 var app = express();
@@ -53,6 +60,7 @@ app.use(logger('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
+app.use(passport.initialize());
 app.use(express.static(path.join(__dirname, 'public')));
 
 // CORS: let the Angular admin SPA (ng serve, port 4200) call the API.
@@ -60,7 +68,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 const adminOrigin = process.env.ADMIN_ORIGIN || 'http://localhost:4200';
 app.use('/api', (req, res, next) => {
   res.header('Access-Control-Allow-Origin', adminOrigin);
-  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
